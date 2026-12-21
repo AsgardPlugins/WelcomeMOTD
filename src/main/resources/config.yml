@@ -1,38 +1,13 @@
-# Simple format
-# Can be either a single string or a list of strings
-# motd: "<gradient:gold:yellow>Welcome <player> to the server!</gradient>"
-# motd:
-#   - "<gradient:gold:yellow>Welcome <player>!</gradient>"
-#   - "<gray>Enjoy your stay!</gray>"
-#   - "<rainbow>Server version: <server_version></rainbow>"
-
-
-
-# Advanced format (recommended) - allows multiple MOTDs with permissions
 motds:
-  # MOTD 1 - VIP message (requires vip.motd permission)
-  1:
-    permission: "vip.motd"
-    message: "<gradient:gold:yellow>Welcome VIP <player>!</gradient>"
-
-  # MOTD 2 - Staff message (requires staff.motd permission)
-  2:
-    permission: "staff.motd"
+  welcome:
     message:
-      - "<red>STAFF NOTICE:</red>"
-      - "<gray>Next meeting: <time> today</gray>"
-
-  # MOTD 3 - Public message (no permission required)
-  3:
-    message: "<gray>Online: <online_players>/<max_players> | World: <world></gray>"
-
-  # MOTD 4 - Another public message
-  4:
-    message:
-      - "<gradient:green:blue>Server version: <server_version></gradient>"
-      - "<gradient:red:yellow>Current time: <time></gradient>"
+      - "<gold>Welcome, <player>!"
+      - "<gray>Online: <online_players>/<max_players>"
+  staff:
+    permission: staff.motd
+    message: "<yellow>Check the staff channel before your shift."
 
 settings:
-  enabled: true # whether the motd should send
-  convert-legacy-to-modern: true # convert &c and §c to <red>
-  delay: 0 # delay for the motd to be sent (20 = 1 second)
+  enabled: true
+  convert-legacy-to-modern: true
+  delay: 0

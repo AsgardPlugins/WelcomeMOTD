@@ -3,67 +3,57 @@ package org.notionsmp.dreiMotd.utils;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.notionsmp.dreiMotd.DreiMotd;
+import org.notionsmp.dreiMotd.config.ConfigManager;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.regex.Pattern;
 
-public class MessageUtils {
-    private final MiniMessage miniMessage = MiniMessage.miniMessage();
-    public void sendFormattedMessage(Player player, String message) {
-        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
-            message = PlaceholderAPI.setPlaceholders(player, message);
-        }
+public final class MessageUtils {
+    private static final MiniMessage MINI = MiniMessage.miniMessage();
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final Pattern COLOR = Pattern.compile("(?i)[&§](#[0-9a-f]{6}|[0-9a-fk-or])");
+    private static final String CODES = "0123456789abcdefklmnor";
+    private static final String[] TAGS = {
+            "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
+            "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
+            "obf", "b", "st", "u", "i", "reset"
+    };
 
-        if (DreiMotd.getInstance().getConfig().getBoolean("settings.convert-legacy-to-modern", true)) {
-            message = convertLegacyColors(message);
-        }
-
-        player.sendMessage(miniMessage.deserialize(message,
+    public static void send(Player player, ConfigManager config, List<String> filter) {
+        var now = LocalDateTime.now();
+        boolean papi = Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI");
+        var tags = TagResolver.resolver(
                 Placeholder.unparsed("player", player.getName()),
-                Placeholder.unparsed("displayname", miniMessage.serialize(player.displayName())),
+                Placeholder.component("displayname", player.displayName()),
                 Placeholder.unparsed("world", player.getWorld().getName()),
                 Placeholder.unparsed("online_players", String.valueOf(Bukkit.getOnlinePlayers().size())),
                 Placeholder.unparsed("max_players", String.valueOf(Bukkit.getMaxPlayers())),
                 Placeholder.unparsed("server_name", Bukkit.getServer().getName()),
                 Placeholder.unparsed("server_version", Bukkit.getServer().getVersion()),
-                Placeholder.unparsed("time", LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))),
-                Placeholder.unparsed("date", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")))
-        ));
+                Placeholder.unparsed("time", now.format(TIME)),
+                Placeholder.unparsed("date", now.toLocalDate().toString())
+        );
+        for (var entry : config.motds()) {
+            String permission = entry.permission();
+            if (!permission.isEmpty() && (!player.hasPermission(permission)
+                    || !filter.isEmpty() && !filter.contains(permission))) continue;
+            for (String line : entry.lines()) {
+                String text = papi ? PlaceholderAPI.setPlaceholders(player, line) : line;
+                player.sendMessage(MINI.deserialize(config.legacyColors() ? convertLegacyColors(text) : text, tags));
+            }
+        }
     }
 
-    private String convertLegacyColors(String text) {
-        if (text == null) return null;
-
-        String result = text;
-
-        result = result.replaceAll("(?i)[&§]0", "<black>")
-                .replaceAll("(?i)[&§]1", "<dark_blue>")
-                .replaceAll("(?i)[&§]2", "<dark_green>")
-                .replaceAll("(?i)[&§]3", "<dark_aqua>")
-                .replaceAll("(?i)[&§]4", "<dark_red>")
-                .replaceAll("(?i)[&§]5", "<dark_purple>")
-                .replaceAll("(?i)[&§]6", "<gold>")
-                .replaceAll("(?i)[&§]7", "<gray>")
-                .replaceAll("(?i)[&§]8", "<dark_gray>")
-                .replaceAll("(?i)[&§]9", "<blue>")
-                .replaceAll("(?i)[&§]a", "<green>")
-                .replaceAll("(?i)[&§]b", "<aqua>")
-                .replaceAll("(?i)[&§]c", "<red>")
-                .replaceAll("(?i)[&§]d", "<light_purple>")
-                .replaceAll("(?i)[&§]e", "<yellow>")
-                .replaceAll("(?i)[&§]f", "<white>")
-                .replaceAll("(?i)[&§]k", "<obf>")
-                .replaceAll("(?i)[&§]l", "<b>")
-                .replaceAll("(?i)[&§]m", "<st>")
-                .replaceAll("(?i)[&§]n", "<u>")
-                .replaceAll("(?i)[&§]o", "<i>")
-                .replaceAll("(?i)[&§]r", "<r>");
-
-        result = result.replaceAll("(?i)[&§]#([0-9a-f]{6})", "<#$1>");
-
-        return result;
+    static String convertLegacyColors(String text) {
+        return COLOR.matcher(text).replaceAll(match -> {
+            String code = match.group(1);
+            int index = CODES.indexOf(Character.toLowerCase(code.charAt(0)));
+            return "<" + (index < 0 ? code : TAGS[index]) + ">";
+        });
     }
 }

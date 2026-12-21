@@ -1,81 +1,59 @@
 package org.notionsmp.dreiMotd.config;
 
-import lombok.Getter;
 import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.FileConfiguration;
-import org.jetbrains.annotations.Nullable;
-import org.notionsmp.dreiMotd.DreiMotd;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-@Getter
-public class ConfigManager {
-    @Getter
-    private List<Map<String, Object>> motds;
-    private boolean motdEnabled;
-    private boolean firstLoad = false;
+public record ConfigManager(boolean enabled, long delay, boolean legacyColors, List<Motd> motds) {
+    public record Motd(String key, String permission, List<String> lines) {}
 
-    public ConfigManager() {
-        loadConfig();
-    }
-
-    public void setupDefaultConfig() {
-        FileConfiguration config = DreiMotd.getInstance().getConfig();
-
-        if (firstLoad) {
-            addSetting("enabled", true);
-            addSetting("convert-legacy-to-modern", true);
-            addSetting("delay", 0);
+    public static ConfigManager load(File file) throws IOException, InvalidConfigurationException {
+        var config = new YamlConfiguration();
+        config.load(file);
+        if (config.contains("settings") && !config.isConfigurationSection("settings")) {
+            throw new InvalidConfigurationException("Expected a section at settings");
         }
-
-        config.options().copyDefaults(true);
-        DreiMotd.getInstance().saveConfig();
-    }
-
-    private void addSetting(String setting, Object value) {
-        DreiMotd.getInstance().getConfig().addDefault("settings." + setting, value);
-    }
-
-    public @Nullable Object getSetting(String setting) {
-        return DreiMotd.getInstance().getConfig().get("settings." + setting);
-    }
-
-    public void loadConfig() {
-        DreiMotd.getInstance().reloadConfig();
-        FileConfiguration config = DreiMotd.getInstance().getConfig();
-
-        firstLoad = config.getKeys(false).isEmpty();
-
-        setupDefaultConfig();
-
-        if (config.contains("enabled")) {
-            motdEnabled = config.getBoolean("enabled");
-            config.set("settings.enabled", motdEnabled);
-            config.set("enabled", null);
-            DreiMotd.getInstance().saveConfig();
-        } else {
-            motdEnabled = config.getBoolean("settings.enabled", true);
-        }
-
-        motds = new ArrayList<>();
-        ConfigurationSection motdsSection = config.getConfigurationSection("motds");
-        if (motdsSection != null) {
-            for (String key : motdsSection.getKeys(false)) {
-                motds.add(motdsSection.getConfigurationSection(key).getValues(true));
+        for (String key : List.of("enabled", "settings.enabled", "settings.convert-legacy-to-modern")) {
+            if (config.contains(key) && !config.isBoolean(key)) {
+                throw new InvalidConfigurationException("Expected true or false at " + key);
             }
         }
-
-        if (motds.isEmpty()) {
-            Object oldFormat = config.isList("motd") ? config.getStringList("motd") : config.getString("motd");
-            if (oldFormat != null) {
-                Map<String, Object> legacyMotd = Map.of(
-                        "message", oldFormat,
-                        "permission", ""
-                );
-                motds.add(legacyMotd);
+        var messages = new ArrayList<Motd>();
+        var section = config.getConfigurationSection("motds");
+        if (section != null) {
+            for (String key : section.getKeys(false)) {
+                var entry = section.getConfigurationSection(key);
+                if (entry == null || entry.contains("permission") && !entry.isString("permission")) {
+                    throw new InvalidConfigurationException("Invalid entry at motds." + key);
+                }
+                messages.add(new Motd(key, entry.getString("permission", ""), lines(entry, "message")));
             }
+        } else if (config.contains("motds")) {
+            throw new InvalidConfigurationException("Expected a section at motds");
         }
+        if (messages.isEmpty() && config.contains("motd")) {
+            messages.add(new Motd("motd", "", lines(config, "motd")));
+        }
+        long delay;
+        try {
+            delay = Long.parseLong(config.getString("settings.delay", "0"));
+        } catch (NumberFormatException e) {
+            throw new InvalidConfigurationException("Expected a number of ticks at settings.delay");
+        }
+        return new ConfigManager(config.getBoolean("enabled", config.getBoolean("settings.enabled", true)),
+                Math.max(0, delay), config.getBoolean("settings.convert-legacy-to-modern", true), List.copyOf(messages));
+    }
+
+    private static List<String> lines(ConfigurationSection section, String key) throws InvalidConfigurationException {
+        if (section.isString(key)) return List.of(section.getString(key));
+        if (section.get(key) instanceof List<?> list && !list.isEmpty() && list.stream().allMatch(String.class::isInstance)) {
+            return List.copyOf(section.getStringList(key));
+        }
+        throw new InvalidConfigurationException("Missing or invalid message in " + section.getCurrentPath() + "." + key);
     }
 }

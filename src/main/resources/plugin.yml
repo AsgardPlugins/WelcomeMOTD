@@ -4,6 +4,10 @@ main: org.notionsmp.dreiMotd.DreiMotd
 api-version: '1.21'
 author: "Akis (discord: yeahakis)"
 softdepend: [PlaceholderAPI]
+folia-supported: true
+commands:
+  dreimotd:
+    aliases: [dmotd]
 permissions:
   dreimotd.reload:
     description: "Allows reloading the config"

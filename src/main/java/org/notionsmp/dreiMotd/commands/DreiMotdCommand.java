@@ -1,60 +1,61 @@
 package org.notionsmp.dreiMotd.commands;
 
-import co.aikar.commands.BaseCommand;
-import co.aikar.commands.annotation.*;
+import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.notionsmp.dreiMotd.DreiMotd;
-import net.kyori.adventure.text.minimessage.MiniMessage;
-import org.notionsmp.dreiMotd.listeners.PlayerJoinListener;
+import org.notionsmp.dreiMotd.utils.MessageUtils;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Locale;
 
-@CommandAlias("dreimotd|dmotd")
-public class DreiMotdCommand extends BaseCommand {
-    private final MiniMessage miniMessage = MiniMessage.miniMessage();
+public record DreiMotdCommand(DreiMotd plugin) implements TabExecutor {
+    private static final List<String> COMMANDS = List.of("reload", "test", "list");
 
-    @Default
-    public void onDefault(CommandSender sender) {
-        sender.sendMessage(miniMessage.deserialize("""
-            <gradient:gold:yellow>DreiMotd Help</gradient>
-            <gray>/dreimotd reload</gray> - Reload config
-            <gray>/dreimotd test</gray> - Test MOTD <dark_gray>(optional args: -p <permissions>)</dark_gray>
-            <gray>/dreimotd list</gray> - List all MOTDs"""));
-    }
-
-    @Subcommand("reload|rl")
-    @CommandPermission("dreimotd.reload")
-    public void onReload(CommandSender sender) {
-        DreiMotd.getInstance().getConfigManager().loadConfig();
-        sender.sendMessage(miniMessage.deserialize("<green>Config reloaded!</green>"));
-    }
-
-    @Subcommand("test")
-    @CommandPermission("dreimotd.test")
-    @CommandCompletion("-p @nothing")
-    public void onTest(Player player, @Optional String[] args) {
-        List<String> permissionsToTest = null;
-
-        if (args != null) {
-            for (int i = 0; i < args.length; i++) {
-                if (args[i].equalsIgnoreCase("-p") && i + 1 < args.length) {
-                    permissionsToTest = Arrays.stream(Arrays.copyOfRange(args, i + 1, args.length))
-                            .collect(Collectors.toList());
-                    break;
-                }
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String action = switch (args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT)) {
+            case "reload", "rl" -> "reload";
+            case "list", "ls" -> "list";
+            case "test" -> "test";
+            default -> "";
+        };
+        if (action.isEmpty()) {
+            sender.sendMessage("/" + label + " reload | list | test [-p <permissions>]");
+        } else if (!sender.hasPermission("dreimotd." + action)) {
+            sender.sendMessage("You don't have permission to do that.");
+        } else if (action.equals("reload")) {
+            sender.sendMessage(plugin.reloadMessages() ? "Config reloaded." : "Reload failed. Check the console.");
+        } else if (action.equals("list")) {
+            var entries = plugin.settings().motds();
+            sender.sendMessage("MOTDs (" + entries.size() + ")");
+            for (var entry : entries) {
+                String permission = entry.permission().isEmpty() ? "everyone" : entry.permission();
+                sender.sendMessage(entry.key() + " (" + permission + ") " + entry.lines().getFirst());
             }
+        } else if (!(sender instanceof Player player)) {
+            sender.sendMessage("Run this command in game.");
+        } else if (args.length == 1) {
+            MessageUtils.send(player, plugin.settings(), List.of());
+        } else if (args.length > 2 && args[1].equalsIgnoreCase("-p")) {
+            MessageUtils.send(player, plugin.settings(), Arrays.asList(args).subList(2, args.length));
+        } else {
+            sender.sendMessage("/" + label + " test -p <permissions>");
         }
-
-        new PlayerJoinListener().sendMotd(player, permissionsToTest);
+        return true;
     }
 
-    @Subcommand("list|ls")
-    @CommandPermission("dreimotd.list")
-    public void onList(CommandSender sender) {
-        new ListCommand().execute(sender);
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 1) {
+            return COMMANDS.stream().filter(name -> name.startsWith(args[0].toLowerCase(Locale.ROOT)))
+                    .filter(name -> sender.hasPermission("dreimotd." + name)).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("test") && sender.hasPermission("dreimotd.test")) {
+            return List.of("-p");
+        }
+        return List.of();
     }
 }
