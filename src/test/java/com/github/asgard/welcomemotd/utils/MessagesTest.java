@@ -1,10 +1,10 @@
-package org.notionsmp.dreiMotd.utils;
+package com.github.asgard.welcomemotd.utils;
 
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.notionsmp.dreiMotd.config.ConfigManager;
-import org.notionsmp.dreiMotd.config.ConfigManager.Motd;
+import com.github.asgard.welcomemotd.config.ConfigManager;
+import com.github.asgard.welcomemotd.config.ConfigManager.Motd;
 
 import java.nio.file.Files;
 import java.nio.file.Path;

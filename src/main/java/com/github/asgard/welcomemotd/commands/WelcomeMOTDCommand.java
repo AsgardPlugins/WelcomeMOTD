@@ -1,18 +1,25 @@
-package org.notionsmp.dreiMotd.commands;
+package com.github.asgard.welcomemotd.commands;
 
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
-import org.notionsmp.dreiMotd.DreiMotd;
-import org.notionsmp.dreiMotd.utils.MessageUtils;
+import com.github.asgard.welcomemotd.WelcomeMOTD;
+import com.github.asgard.welcomemotd.utils.MessageUtils;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
-public record DreiMotdCommand(DreiMotd plugin) implements TabExecutor {
+public record WelcomeMOTDCommand(WelcomeMOTD plugin) implements TabExecutor {
     private static final List<String> COMMANDS = List.of("reload", "test", "list");
+
+    private boolean allowed(CommandSender sender, String action) {
+        String node = "welcomemotd." + action;
+        String previous = "dreimotd." + action;
+        return sender.isPermissionSet(node) || !sender.isPermissionSet(previous)
+                ? sender.hasPermission(node) : sender.hasPermission(previous);
+    }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -24,7 +31,7 @@ public record DreiMotdCommand(DreiMotd plugin) implements TabExecutor {
         };
         if (action.isEmpty()) {
             sender.sendMessage("/" + label + " reload | list | test [-p <permissions>]");
-        } else if (!sender.hasPermission("dreimotd." + action)) {
+        } else if (!allowed(sender, action)) {
             sender.sendMessage("You don't have permission to do that.");
         } else if (action.equals("reload")) {
             sender.sendMessage(plugin.reloadMessages() ? "Config reloaded." : "Reload failed. Check the console.");
@@ -51,9 +58,9 @@ public record DreiMotdCommand(DreiMotd plugin) implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
             return COMMANDS.stream().filter(name -> name.startsWith(args[0].toLowerCase(Locale.ROOT)))
-                    .filter(name -> sender.hasPermission("dreimotd." + name)).toList();
+                    .filter(name -> allowed(sender, name)).toList();
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("test") && sender.hasPermission("dreimotd.test")) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("test") && allowed(sender, "test")) {
             return List.of("-p");
         }
         return List.of();

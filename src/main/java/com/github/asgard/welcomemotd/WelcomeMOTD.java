@@ -1,28 +1,40 @@
-package org.notionsmp.dreiMotd;
+package com.github.asgard.welcomemotd;
 
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.notionsmp.dreiMotd.commands.DreiMotdCommand;
-import org.notionsmp.dreiMotd.config.ConfigManager;
-import org.notionsmp.dreiMotd.utils.MessageUtils;
-import org.notionsmp.dreiMotd.utils.Metrics;
+import com.github.asgard.welcomemotd.commands.WelcomeMOTDCommand;
+import com.github.asgard.welcomemotd.config.ConfigManager;
+import com.github.asgard.welcomemotd.utils.MessageUtils;
+import com.github.asgard.welcomemotd.utils.Metrics;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 
-public final class DreiMotd extends JavaPlugin implements Listener {
+public final class WelcomeMOTD extends JavaPlugin implements Listener {
     private volatile ConfigManager settings = new ConfigManager(false, 0, true, List.of());
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
+        var target = getDataFolder().toPath().resolve("config.yml");
+        var previous = getDataFolder().toPath().resolveSibling("DreiMotd").resolve("config.yml");
+        if (Files.notExists(target) && Files.isRegularFile(previous)) {
+            try {
+                Files.createDirectories(target.getParent());
+                Files.copy(previous, target);
+            } catch (IOException e) {
+                throw new IllegalStateException("Could not copy the existing config from " + previous, e);
+            }
+        } else {
+            saveDefaultConfig();
+        }
         reloadMessages();
         getServer().getPluginManager().registerEvents(this, this);
-        getCommand("dreimotd").setExecutor(new DreiMotdCommand(this));
+        getCommand("welcomemotd").setExecutor(new WelcomeMOTDCommand(this));
         new Metrics(this, 25705);
     }
 

@@ -1,4 +1,4 @@
-package org.notionsmp.dreiMotd.config;
+package com.github.asgard.welcomemotd.config;
 
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;

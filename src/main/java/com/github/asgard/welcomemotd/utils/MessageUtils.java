@@ -1,4 +1,4 @@
-package org.notionsmp.dreiMotd.utils;
+package com.github.asgard.welcomemotd.utils;
 
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -6,7 +6,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import org.notionsmp.dreiMotd.config.ConfigManager;
+import com.github.asgard.welcomemotd.config.ConfigManager;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;

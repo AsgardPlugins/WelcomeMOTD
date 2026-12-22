@@ -1,20 +1,20 @@
-name: DreiMotd
+name: WelcomeMOTD
 version: ${version}
-main: org.notionsmp.dreiMotd.DreiMotd
+main: com.github.asgard.welcomemotd.WelcomeMOTD
 api-version: '1.21'
 author: "Akis (discord: yeahakis)"
 softdepend: [PlaceholderAPI]
 folia-supported: true
 commands:
-  dreimotd:
-    aliases: [dmotd]
+  welcomemotd:
+    aliases: [wmotd, dreimotd, dmotd]
 permissions:
-  dreimotd.reload:
+  welcomemotd.reload:
     description: "Allows reloading the config"
     default: op
-  dreimotd.test:
+  welcomemotd.test:
     description: "Allows testing the MOTD"
     default: op
-  dreimotd.list:
+  welcomemotd.list:
     description: "Allows listing all MOTDs"
     default: op
